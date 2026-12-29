@@ -1,0 +1,200 @@
+{
+  "entities": {
+    "Property": {
+      "title": "Property",
+      "description": "A real estate property listing published or updated by Partner Desk.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "society": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "propertyType": { "type": "string", "enum": ["Apartment", "Villa", "Penthouse", "Plot", "Commercial", "Studio"] },
+        "listingType": { "type": "string", "enum": ["sale", "rent"] },
+        "price": { "type": "number" },
+        "priceDisplay": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "pricePerSqft": { "type": "number" },
+        "bhk": { "type": "number" },
+        "bathrooms": { "type": "number" },
+        "balconies": { "type": "number" },
+        "superAreaSqft": { "type": "number" },
+        "carpetAreaSqft": { "type": "number" },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "locality": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "address": { "type": "string", "maxLength": 260 },
+        "coordinates": { "type": "object" },
+        "floor": { "type": "number" },
+        "totalFloors": { "type": "number" },
+        "facing": { "type": "string", "enum": ["East", "North", "North-East", "West", "South"] },
+        "ageOfProperty": { "type": "string", "maxLength": 40 },
+        "possessionStatus": { "type": "string", "enum": ["Ready to Move", "Under Construction", "Within 6 Months"] },
+        "furnishing": { "type": "string", "enum": ["Fully Furnished", "Semi-Furnished", "Unfurnished"] },
+        "parking": { "type": "string", "maxLength": 60 },
+        "verifiedBadge": { "type": "boolean" },
+        "reraApproved": { "type": "boolean" },
+        "reraId": { "type": "string", "maxLength": 80 },
+        "zeroBrokerage": { "type": "boolean" },
+        "featuredTier": { "type": "string", "enum": ["standard", "verified_boost", "gold", "platinum"] },
+        "images": { "type": "array" },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "virtualTourAvailable": { "type": "boolean" },
+        "amenities": { "type": "array" },
+        "postedBy": { "type": "object" },
+        "postedDate": { "type": "string", "maxLength": 40 },
+        "viewsCount": { "type": "number" },
+        "leadsCount": { "type": "number" },
+        "description": { "type": "string", "maxLength": 2000 },
+        "highlights": { "type": "array" },
+        "neighborhoodScore": { "type": "object" },
+        "maintenanceCharges": { "type": "string", "maxLength": 60 },
+        "isDeleted": { "type": "boolean" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "society",
+        "propertyType",
+        "listingType",
+        "price",
+        "priceDisplay",
+        "bhk",
+        "superAreaSqft",
+        "city",
+        "locality",
+        "facing",
+        "possessionStatus",
+        "furnishing",
+        "verifiedBadge",
+        "reraApproved",
+        "zeroBrokerage",
+        "featuredTier",
+        "images",
+        "postedBy",
+        "isDeleted",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteVisit": {
+      "title": "SiteVisit",
+      "description": "A customer site visit booking managed by Partner Desk.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyId": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyTitle": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "propertyPrice": { "type": "string", "maxLength": 40 },
+        "propertyCity": { "type": "string", "maxLength": 60 },
+        "propertyLocality": { "type": "string", "maxLength": 100 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "customerPhone": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "customerEmail": { "type": "string", "maxLength": 120 },
+        "preferredDate": { "type": "string", "maxLength": 40 },
+        "timeWindow": { "type": "string", "maxLength": 60 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "completed", "cancelled"] },
+        "submittedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "propertyId",
+        "propertyTitle",
+        "propertyPrice",
+        "propertyCity",
+        "propertyLocality",
+        "customerName",
+        "customerPhone",
+        "customerEmail",
+        "preferredDate",
+        "timeWindow",
+        "status",
+        "submittedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PartnerInvite": {
+      "title": "PartnerInvite",
+      "description": "A time-limited, revocable invite token allowing a collaborator to co-manage Partner Desk.",
+      "type": "object",
+      "properties": {
+        "inviteId": { "type": "string", "minLength": 8, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["co_partner"] },
+        "durationHours": { "type": "number" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdByEmail": { "type": "string", "maxLength": 120 },
+        "revoked": { "type": "boolean" },
+        "claimedCount": { "type": "number" },
+        "lastClaimedUid": { "type": "string", "maxLength": 128 },
+        "lastClaimedEmail": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "inviteId",
+        "label",
+        "role",
+        "durationHours",
+        "createdByUid",
+        "createdByEmail",
+        "revoked",
+        "claimedCount",
+        "createdAt",
+        "expiresAt",
+        "updatedAt"
+      ]
+    },
+    "PartnerMember": {
+      "title": "PartnerMember",
+      "description": "An active temporary co-partner session grant linked to an unrevoked invite token.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 120 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "inviteId": { "type": "string", "minLength": 8, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["co_partner"] },
+        "active": { "type": "boolean" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "inviteId",
+        "role",
+        "active",
+        "expiresAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/Property" },
+      "description": "Publicly readable real estate listings synced across Partner Desk devices."
+    },
+    "/site_visits/{visitId}": {
+      "schema": { "$ref": "#/entities/SiteVisit" },
+      "description": "Private customer site visit requests accessible only to submitter, Partner Admin, or active co-partners."
+    },
+    "/partner_invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/PartnerInvite" },
+      "description": "Expiring, revocable co-partner invite links managed by the Partner Admin."
+    },
+    "/partner_members/{memberId}": {
+      "schema": { "$ref": "#/entities/PartnerMember" },
+      "description": "Temporary co-partner permissions derived from valid partner_invites."
+    }
+  }
+}

@@ -1,0 +1,340 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Helpers & Primitives
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isPartnerAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'gemsidi074@gmail.com';
+    }
+
+    function isActiveCoPartner() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/partner_members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/partner_members/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/partner_members/$(request.auth.uid)).data.expiresAt > request.time
+        && exists(/databases/$(database)/documents/partner_invites/$(get(/databases/$(database)/documents/partner_members/$(request.auth.uid)).data.inviteId))
+        && get(/databases/$(database)/documents/partner_invites/$(get(/databases/$(database)/documents/partner_members/$(request.auth.uid)).data.inviteId)).data.revoked == false;
+    }
+
+    function isPartner() {
+      return isPartnerAdmin() || isActiveCoPartner();
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidProperty(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'society', 'propertyType', 'listingType', 'price',
+        'priceDisplay', 'bhk', 'superAreaSqft', 'city', 'locality', 'facing',
+        'possessionStatus', 'furnishing', 'verifiedBadge', 'reraApproved',
+        'zeroBrokerage', 'featuredTier', 'images', 'postedBy', 'isDeleted',
+        'createdByUid', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'title', 'society', 'propertyType', 'listingType', 'price',
+        'priceDisplay', 'pricePerSqft', 'bhk', 'bathrooms', 'balconies',
+        'superAreaSqft', 'carpetAreaSqft', 'city', 'locality', 'address',
+        'coordinates', 'floor', 'totalFloors', 'facing', 'ageOfProperty',
+        'possessionStatus', 'furnishing', 'parking', 'verifiedBadge',
+        'reraApproved', 'reraId', 'zeroBrokerage', 'featuredTier', 'images',
+        'videoUrl', 'floorPlanUrl', 'virtualTourAvailable', 'amenities',
+        'postedBy', 'postedDate', 'viewsCount', 'leadsCount', 'description',
+        'highlights', 'neighborhoodScore', 'maintenanceCharges', 'isDeleted',
+        'createdByUid', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 180
+      && data.society is string && data.society.size() >= 2 && data.society.size() <= 140
+      && data.propertyType in ['Apartment', 'Villa', 'Penthouse', 'Plot', 'Commercial', 'Studio']
+      && data.listingType in ['sale', 'rent']
+      && data.price is number && data.price >= 0
+      && data.priceDisplay is string && data.priceDisplay.size() >= 1 && data.priceDisplay.size() <= 40
+      && data.bhk is number && data.bhk >= 0 && data.bhk <= 20
+      && data.superAreaSqft is number && data.superAreaSqft > 0
+      && data.city is string && data.city.size() >= 2 && data.city.size() <= 60
+      && data.locality is string && data.locality.size() >= 2 && data.locality.size() <= 100
+      && data.facing in ['East', 'North', 'North-East', 'West', 'South']
+      && data.possessionStatus in ['Ready to Move', 'Under Construction', 'Within 6 Months']
+      && data.furnishing in ['Fully Furnished', 'Semi-Furnished', 'Unfurnished']
+      && data.verifiedBadge is bool
+      && data.reraApproved is bool
+      && data.zeroBrokerage is bool
+      && data.featuredTier in ['standard', 'verified_boost', 'gold', 'platinum']
+      && data.images is list && data.images.size() >= 1 && data.images.size() <= 10 && data.images[0] is string
+      && data.postedBy is map
+      && data.isDeleted is bool
+      && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && (!('description' in data) || (data.description is string && data.description.size() <= 2000))
+      && (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 500))
+      && (!('reraId' in data) || (data.reraId is string && data.reraId.size() <= 80))
+      && (!('address' in data) || (data.address is string && data.address.size() <= 260))
+      && (!('amenities' in data) || (data.amenities is list && data.amenities.size() <= 20))
+      && (!('highlights' in data) || (data.highlights is list && data.highlights.size() <= 12));
+    }
+
+    function isValidSiteVisit(data) {
+      return data.keys().hasAll([
+        'id', 'propertyId', 'propertyTitle', 'propertyPrice', 'propertyCity',
+        'propertyLocality', 'customerName', 'customerPhone', 'customerEmail',
+        'preferredDate', 'timeWindow', 'status', 'submittedByUid',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'propertyId', 'propertyTitle', 'propertyPrice', 'propertyCity',
+        'propertyLocality', 'customerName', 'customerPhone', 'customerEmail',
+        'preferredDate', 'timeWindow', 'notes', 'status', 'submittedByUid',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.propertyId)
+      && data.propertyTitle is string && data.propertyTitle.size() >= 2 && data.propertyTitle.size() <= 180
+      && data.propertyPrice is string && data.propertyPrice.size() <= 40
+      && data.propertyCity is string && data.propertyCity.size() <= 60
+      && data.propertyLocality is string && data.propertyLocality.size() <= 100
+      && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
+      && data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 30
+      && data.customerEmail is string && data.customerEmail.size() <= 120
+      && data.preferredDate is string && data.preferredDate.size() <= 40
+      && data.timeWindow is string && data.timeWindow.size() <= 60
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 600))
+      && data.status in ['pending', 'confirmed', 'completed', 'cancelled']
+      && data.submittedByUid is string && data.submittedByUid.size() >= 1 && data.submittedByUid.size() <= 128
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPartnerInvite(data) {
+      return data.keys().hasAll([
+        'inviteId', 'label', 'role', 'durationHours', 'createdByUid',
+        'createdByEmail', 'revoked', 'claimedCount', 'createdAt',
+        'expiresAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'inviteId', 'label', 'role', 'durationHours', 'createdByUid',
+        'createdByEmail', 'revoked', 'claimedCount', 'lastClaimedUid',
+        'lastClaimedEmail', 'createdAt', 'expiresAt', 'updatedAt'
+      ])
+      && isValidId(data.inviteId)
+      && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+      && data.role == 'co_partner'
+      && data.durationHours is number && data.durationHours >= 1 && data.durationHours <= 720
+      && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+      && data.createdByEmail is string && data.createdByEmail.size() <= 120
+      && data.revoked is bool
+      && data.claimedCount is number && data.claimedCount >= 0
+      && (!('lastClaimedUid' in data) || (data.lastClaimedUid is string && data.lastClaimedUid.size() <= 128))
+      && (!('lastClaimedEmail' in data) || (data.lastClaimedEmail is string && data.lastClaimedEmail.size() <= 120))
+      && data.createdAt is timestamp
+      && data.expiresAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPartnerMember(data) {
+      return data.keys().hasAll([
+        'uid', 'email', 'displayName', 'inviteId', 'role', 'active',
+        'expiresAt', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'email', 'displayName', 'inviteId', 'role', 'active',
+        'expiresAt', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.uid)
+      && data.email is string && data.email.size() <= 120
+      && data.displayName is string && data.displayName.size() <= 100
+      && isValidId(data.inviteId)
+      && data.role == 'co_partner'
+      && data.active is bool
+      && data.expiresAt is timestamp
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Match Rules
+    // ---------------------------------------------------------
+
+    // Connection check path
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // Public Property Catalog, Partner-Managed Writes
+    match /properties/{propertyId} {
+      allow get: if isValidId(propertyId);
+      allow list: if resource.data.id is string;
+
+      allow create: if isVerifiedUser()
+        && isValidId(propertyId)
+        && isValidProperty(incoming())
+        && incoming().id == propertyId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isPartner();
+
+      allow update: if isVerifiedUser()
+        && isValidId(propertyId)
+        && isValidProperty(incoming())
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isPartner();
+
+      allow delete: if isVerifiedUser()
+        && isValidId(propertyId)
+        && isPartnerAdmin();
+    }
+
+    // Customer Site Visits (PII Protected)
+    match /site_visits/{visitId} {
+      allow get: if isValidId(visitId) && isVerifiedUser() && (
+        existing().submittedByUid == request.auth.uid || isPartner()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.submittedByUid == request.auth.uid || isPartner()
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidId(visitId)
+        && isValidSiteVisit(incoming())
+        && incoming().id == visitId
+        && incoming().submittedByUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(visitId)
+        && isValidSiteVisit(incoming())
+        && incoming().id == existing().id
+        && incoming().submittedByUid == existing().submittedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && (!(existing().status in ['completed', 'cancelled']) || isPartnerAdmin())
+        && isPartner();
+
+      allow delete: if isVerifiedUser()
+        && isValidId(visitId)
+        && isPartnerAdmin();
+    }
+
+    // Temporary Partner Invites
+    match /partner_invites/{inviteId} {
+      // Single-doc lookup allowed by exact unguessable token so brother can verify invite validity
+      allow get: if isValidId(inviteId) && (
+        isPartnerAdmin() || (resource != null && existing().revoked == false && existing().expiresAt > request.time)
+      );
+      allow list: if isPartnerAdmin();
+
+      allow create: if isPartnerAdmin()
+        && isValidId(inviteId)
+        && isValidPartnerInvite(incoming())
+        && incoming().inviteId == inviteId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().revoked == false
+        && incoming().claimedCount == 0
+        && incoming().expiresAt > request.time
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(inviteId)
+        && isValidPartnerInvite(incoming())
+        && incoming().inviteId == existing().inviteId
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdByEmail == existing().createdByEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isPartnerAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['revoked', 'updatedAt']))
+          || (
+            existing().revoked == false
+            && existing().expiresAt > request.time
+            && incoming().revoked == false
+            && incoming().expiresAt == existing().expiresAt
+            && incoming().claimedCount == existing().claimedCount + 1
+            && incoming().lastClaimedUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['claimedCount', 'lastClaimedUid', 'lastClaimedEmail', 'updatedAt'])
+            && existsAfter(/databases/$(database)/documents/partner_members/$(request.auth.uid))
+            && getAfter(/databases/$(database)/documents/partner_members/$(request.auth.uid)).data.inviteId == inviteId
+          )
+        );
+
+      allow delete: if isPartnerAdmin() && isValidId(inviteId);
+    }
+
+    // Temporary Co-Partner Memberships
+    match /partner_members/{memberId} {
+      allow get: if isValidId(memberId) && isVerifiedUser() && (
+        request.auth.uid == memberId || isPartnerAdmin()
+      );
+      allow list: if isPartnerAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(memberId)
+        && request.auth.uid == memberId
+        && isValidPartnerMember(incoming())
+        && incoming().uid == memberId
+        && incoming().active == true
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/partner_invites/$(incoming().inviteId))
+        && get(/databases/$(database)/documents/partner_invites/$(incoming().inviteId)).data.revoked == false
+        && get(/databases/$(database)/documents/partner_invites/$(incoming().inviteId)).data.expiresAt > request.time
+        && incoming().expiresAt == get(/databases/$(database)/documents/partner_invites/$(incoming().inviteId)).data.expiresAt;
+
+      allow update: if isVerifiedUser()
+        && isValidId(memberId)
+        && isValidPartnerMember(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isPartnerAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt']))
+          || (
+            request.auth.uid == memberId
+            && incoming().active == true
+            && exists(/databases/$(database)/documents/partner_invites/$(incoming().inviteId))
+            && get(/databases/$(database)/documents/partner_invites/$(incoming().inviteId)).data.revoked == false
+            && get(/databases/$(database)/documents/partner_invites/$(incoming().inviteId)).data.expiresAt > request.time
+            && incoming().expiresAt == get(/databases/$(database)/documents/partner_invites/$(incoming().inviteId)).data.expiresAt
+            && incoming().diff(existing()).affectedKeys().hasOnly(['inviteId', 'email', 'displayName', 'active', 'expiresAt', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isPartnerAdmin() && isValidId(memberId);
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "99acres - Real Estate, Property Buy/Rent, AI Valuation & Agent CRM",
+  "description": "India's premier real estate portal with real-time property listings, interactive map, AI-driven price prediction, agent lead CRM, verified badges, and PropBot assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
